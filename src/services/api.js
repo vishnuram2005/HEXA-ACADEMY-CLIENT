@@ -64,7 +64,18 @@ async function apiFetch(path, options = {}) {
     };
 
     const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
-    const data = await res.json();
+
+    // Check if the response is actually JSON before parsing
+    const contentType = res.headers.get('content-type');
+    let data = {};
+
+    if (contentType && contentType.includes('application/json')) {
+        data = await res.json();
+    } else {
+        // Not a JSON response — likely a 404 HTML page or empty response
+        const textBody = await res.text();
+        throw new Error(`API Error ${res.status}: Server did not return JSON. (URL: ${API_BASE}${path}) ${textBody.slice(0, 100)}`);
+    }
 
     if (!res.ok) {
         throw new Error(data.message || `API Error: ${res.status}`);
